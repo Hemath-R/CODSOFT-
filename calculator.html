@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iPhone Style Calculator</title>
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: #222;
+            margin: 0;
+        }
+        .calculator {
+            background: #181818;
+            border-radius: 40px;
+            box-shadow: 0 8px 32px 0 rgba(0,0,0,0.4);
+            padding: 32px 20px 24px 20px;
+            display: inline-block;
+            width: 340px;
+            max-width: 95vw;
+        }
+        .display-area {
+            background: #222;
+            border-radius: 24px 24px 8px 8px;
+            margin-bottom: 10px;
+            padding: 10px 16px 0 16px;
+            min-height: 60px;
+        }
+        .clicked-numbers {
+            color: #f1c40f;
+            font-size: 1.1rem;
+            min-height: 20px;
+            text-align: right;
+            letter-spacing: 1px;
+            opacity: 0.7;
+        }
+        .display {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: #fff;
+            font-size: 2.5rem;
+            text-align: right;
+            padding: 0;
+            margin: 0;
+            outline: none;
+        }
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 70px);
+            grid-gap: 12px;
+            margin-top: 10px;
+        }
+        .btn {
+            padding: 20px 0;
+            font-size: 1.3rem;
+            border: none;
+            border-radius: 50%;
+            background: #333;
+            color: #fff;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .btn:active {
+            background: #444;
+        }
+        .btn.operator {
+            background: #f1c40f;
+            color: #181818;
+        }
+        .btn.equal {
+            background: #ff9500;
+            color: #fff;
+            grid-column: span 2;
+            border-radius: 30px;
+        }
+        .btn.clear {
+            background: #a5a5a5;
+            color: #181818;
+        }
+        @media (max-width: 400px) {
+            .calculator { width: 98vw; padding: 10px 2vw; }
+            .buttons { grid-template-columns: repeat(4, 1fr); }
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div class="display-area">
+            <div class="clicked-numbers" id="clickedNumbers"></div>
+            <input type="text" class="display" id="display" disabled />
+        </div>
+        <div class="buttons">
+            <button class="btn clear" data-value="C">C</button>
+            <button class="btn operator" data-value="/">&divide;</button>
+            <button class="btn operator" data-value="*">&times;</button>
+            <button class="btn operator" data-value="-">&minus;</button>
+            <button class="btn" data-value="7">7</button>
+            <button class="btn" data-value="8">8</button>
+            <button class="btn" data-value="9">9</button>
+            <button class="btn operator" data-value="+">+</button>
+            <button class="btn" data-value="4">4</button>
+            <button class="btn" data-value="5">5</button>
+            <button class="btn" data-value="6">6</button>
+            <button class="btn equal" data-value="=">=</button>
+            <button class="btn" data-value="1">1</button>
+            <button class="btn" data-value="2">2</button>
+            <button class="btn" data-value="3">3</button>
+            <div></div>
+            <button class="btn" data-value="0">0</button>
+            <button class="btn" data-value=".">.</button>
+        </div>
+    </div>
+    <script>
+        const display = document.getElementById('display');
+        const clickedNumbers = document.getElementById('clickedNumbers');
+        let current = '';
+        let operator = '';
+        let operand = '';
+        let resultShown = false;
+        let clickedStr = '';
+
+        function updateClickedNumbers() {
+            clickedNumbers.textContent = clickedStr;
+        }
+
+        document.querySelectorAll('.btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const value = this.getAttribute('data-value');
+                if (value === 'C') {
+                    current = '';
+                    operator = '';
+                    operand = '';
+                    display.value = '';
+                    resultShown = false;
+                    clickedStr = '';
+                    updateClickedNumbers();
+                } else if (value === '=') {
+                    if (operator && operand !== '' && current !== '') {
+                        let res;
+                        const a = parseFloat(operand);
+                        const b = parseFloat(current);
+                        if (operator === '+') res = a + b;
+                        else if (operator === '-') res = a - b;
+                        else if (operator === '*') res = a * b;
+                        else if (operator === '/') res = b !== 0 ? a / b : 'Error';
+                        display.value = res;
+                        clickedStr += '=' + res;
+                        updateClickedNumbers();
+                        current = '';
+                        operator = '';
+                        operand = '';
+                        resultShown = true;
+                    }
+                } else if (['+', '-', '*', '/'].includes(value)) {
+                    if (current !== '') {
+                        if (operator && operand !== '') {
+                            // Chain calculation
+                            let res;
+                            const a = parseFloat(operand);
+                            const b = parseFloat(current);
+                            if (operator === '+') res = a + b;
+                            else if (operator === '-') res = a - b;
+                            else if (operator === '*') res = a * b;
+                            else if (operator === '/') res = b !== 0 ? a / b : 'Error';
+                            operand = res;
+                            display.value = res;
+                            clickedStr += value;
+                            updateClickedNumbers();
+                        } else {
+                            operand = current;
+                            clickedStr += value;
+                            updateClickedNumbers();
+                        }
+                        operator = value;
+                        current = '';
+                        resultShown = false;
+                    }
+                } else {
+                    if (resultShown) {
+                        current = '';
+                        clickedStr = '';
+                        resultShown = false;
+                        updateClickedNumbers();
+                    }
+                    if (value === '.' && current.includes('.')) return;
+                    current += value;
+                    display.value = current;
+                    clickedStr += value;
+                    updateClickedNumbers();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
